@@ -1,28 +1,12 @@
-import Redis from 'ioredis';
+import { getRedisClient } from '@/lib/cache/redis';
 import { logger } from '@/lib/logger';
-
-let redis: Redis | null = null;
-
-function getRedis(): Redis | null {
-  const url = process.env.REDIS_URL;
-  if (!url) return null;
-
-  if (!redis) {
-    redis = new Redis(url, {
-      maxRetriesPerRequest: 1,
-      lazyConnect: true,
-    });
-    redis.on('error', (err) => logger.warn({ err: err.message }, 'Redis connection error'));
-  }
-  return redis;
-}
 
 export async function redisRateLimit(
   identifier: string,
   maxRequests: number,
   windowMs: number
 ): Promise<{ allowed: boolean; remaining: number; resetAt: number } | null> {
-  const client = getRedis();
+  const client = getRedisClient();
   if (!client) return null;
 
   try {

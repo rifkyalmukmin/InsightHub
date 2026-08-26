@@ -1,6 +1,7 @@
 import prisma from '@/lib/db/prisma';
 import { logger } from '@/lib/logger';
 import { slugify } from '@/lib/utils/slugify';
+import { cacheInvalidate } from '@/lib/cache/redis';
 
 /**
  * Shared batch insertion for crawled/RSS articles.
@@ -157,6 +158,11 @@ export async function batchCreateArticles(
         'Failed to fetch created article ids for topic linking'
       );
     }
+  }
+
+  if (createdCount > 0) {
+    const userId = ctx.userId ?? 'global';
+    await cacheInvalidate(`dashboard:${userId}:*`);
   }
 
   return { createdByUrl, existingUrls, createdCount, failures };

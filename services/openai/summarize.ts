@@ -1,6 +1,7 @@
 import { getOpenAIClient, OpenAIModel, OPENAI_MODELS } from './client';
 import { buildSummaryPrompt } from './prompts';
 import prisma from '@/lib/db/prisma';
+import { cacheInvalidate } from '@/lib/cache/redis';
 
 export interface SummarizeResult {
   short: string;
@@ -134,6 +135,10 @@ export async function summarizeArticle(
       wordCount,
     },
   });
+
+  // Invalidate dashboard cache (totalSummaries changed)
+  const articleUserId = article.userId ?? 'global';
+  await cacheInvalidate(`dashboard:${articleUserId}:*`);
 
   // Create or link topics
   for (const topicName of result.topics) {

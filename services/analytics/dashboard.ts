@@ -1,6 +1,7 @@
 import prisma from '@/lib/db/prisma';
 import { Prisma } from '@prisma/client';
 import { DashboardStats, TrendingTopic, ChartData } from '@/types';
+import { cacheGet, cacheSet } from '@/lib/cache/redis';
 
 export type DashboardPeriod = '24h' | '7d' | '30d' | 'all';
 
@@ -53,10 +54,21 @@ function periodStartDate(period: DashboardPeriod, now: Date): Date {
   }
 }
 
+const CACHE_TTL_SECONDS: Record<DashboardPeriod, number> = {
+  '24h': 30,
+  '7d': 60,
+  '30d': 120,
+  'all': 300,
+};
+
 export async function getDashboardStats(
   userId: string | undefined,
   period: DashboardPeriod = '7d'
 ): Promise<DashboardStats> {
+  const cacheKey = `dashboard:${userId ?? 'global'}:${period}`;
+  const cached = await cacheGet<DashboardStats>(cacheKey);
+  if (cached) return cached;
+
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const weekAgo = new Date(now.getTime() - 7 * DAY_MS);
@@ -109,7 +121,7 @@ export async function getDashboardStats(
     getSourceDistribution(userId, startDate, 10),
   ]);
 
-  return {
+  const stats: DashboardStats = {
     totalNews,
     totalSources,
     totalSummaries,
@@ -120,6 +132,10 @@ export async function getDashboardStats(
     categoryDistribution,
     sourceDistribution,
   };
+
+  await cacheSet(cacheKey, stats, CACHE_TTL_SECONDS[period]);
+
+  return stats;
 }
 
 async function getTrendingTopics(
