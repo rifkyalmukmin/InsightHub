@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import NextAuth from 'next-auth';
 import { authOptions } from '@/lib/auth/options';
+import { assertSecureAuthSecret } from '@/lib/utils/env';
 import { rateLimit } from '@/lib/utils/rateLimit';
 import { getClientIp } from '@/lib/utils/ip';
 
@@ -41,10 +42,12 @@ function rateLimitedResponse(
 }
 
 export async function GET(request: Request, ctx: NextAuthCtx) {
+  assertSecureAuthSecret();
   return handler(request, ctx as NextAuthHandlerContext);
 }
 
 export async function POST(request: Request, ctx: NextAuthCtx) {
+  assertSecureAuthSecret();
   const ip = getClientIp(request);
 
   const ipLimit = await rateLimit(`login:ip:${ip}`, LOGIN_IP_MAX, LOGIN_WINDOW_MS);

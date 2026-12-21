@@ -5,12 +5,14 @@ import Credentials from 'next-auth/providers/credentials';
 import { compare } from 'bcryptjs';
 import prisma from '@/lib/db/prisma';
 import { logger } from '@/lib/logger';
-import { assertSecureAuthSecret } from '@/lib/utils/env';
 import type { JWT } from 'next-auth/jwt';
 import { resolveJwtToken, type JwtResolveParams } from '@/lib/auth/jwt';
 
-// Fail fast if NEXTAUTH_SECRET is missing or a known default value.
-assertSecureAuthSecret();
+// Do not call assertSecureAuthSecret() at module load. `next build` imports
+// API route modules (including /api/articles/[id]) to collect page data, and a
+// top-level throw here fails the production build with the generic
+// "Failed to collect page data" error. The same check still runs on every
+// authenticated request via getSessionUser() and the NextAuth route handlers.
 
 export const authOptions: NextAuthOptions = {
   providers: [
