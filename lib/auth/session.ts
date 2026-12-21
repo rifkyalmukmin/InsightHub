@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '@/lib/auth/options';
+import { assertSecureAuthSecret } from '@/lib/utils/env';
 
 export interface AuthenticatedUser {
   id: string;
@@ -42,6 +43,8 @@ export function isAdmin(user: Pick<AuthenticatedUser, 'role'>): boolean {
  * ```
  */
 export async function getSessionUser(): Promise<SessionResult> {
+  // Fail fast on a missing or known-weak secret at request time, not import time.
+  assertSecureAuthSecret();
   const session = await getServerSession(authOptions);
 
   if (!session || !session.user || !session.user.id) {
